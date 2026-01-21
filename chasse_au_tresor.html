@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Chasse au trésor 💖</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(120deg,#ffdee9,#b5fffc);
+  margin:0;
+  padding:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+.container {
+  background:white;
+  padding:30px;
+  border-radius:15px;
+  width:90%;
+  max-width:520px;
+  text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+input {
+  padding:10px;
+  width:85%;
+  font-size:16px;
+  margin-top:15px;
+}
+button {
+  margin-top:20px;
+  padding:10px 25px;
+  font-size:16px;
+  border:none;
+  border-radius:8px;
+  background:#ff5f8f;
+  color:white;
+  cursor:pointer;
+}
+.error {
+  margin-top:15px;
+  color:#ff5f8f;
+}
+.hidden { display:none; }
+#fireworks {
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  z-index:-1;
+}
+.playlist img {
+  width:250px;
+  margin-top:25px;
+  border-radius:15px;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks" class="hidden"></canvas>
+<div class="container" id="app"></div>
+
+<script>
+/* ===== CONFIGURATION ===== */
+const ANSWER_G = "g";
+const ANSWER_P = "p";
+const ANSWER_S = "s";
+
+const answers = [
+  "48.8898056, 2.3833630",
+  "44.8942061, 1.4795165",
+  "15.9235421, -61.2571513",
+  "41.3874374, 2.1686496",
+  "-17.6509195, -149.4260421"
+];
+
+const SPOTIFY_LINK = "https://open.spotify.com/";
+
+/* ===== LOGIQUE ===== */
+let step = 0;
+const app = document.getElementById("app");
+
+function errorMsg() {
+  const msgs = [
+    "eh nous bebou c’est pas ça",
+    "déso essaie encore",
+    "presque… mais non",
+    "ton cerveau chauffe mais c’est raté"
+  ];
+  return msgs[Math.floor(Math.random()*msgs.length)];
+}
+
+function render(html) {
+  app.innerHTML = html;
+}
+
+function loadStep() {
+
+  if(step === 0) {
+    render(`
+      <h2>Avant de commencer</h2>
+      <p>Pour avancer, il faudra trouver des <b>coordonnées GPS</b>.</p>
+      <p>Mais d’abord… GPS, ça veut dire quoi ?</p>
+
+      <p><b>Lettre G</b><br>Lubrification du métal du sabre</p>
+      <input id="g" placeholder="Lettre G">
+
+      <p><b>Lettre P</b><br>La doubler pour plus de kiff</p>
+      <input id="p" placeholder="Lettre P">
+
+      <p><b>Lettre S</b><br>Tu m’y as fait prendre goût, toi seul y aura droit</p>
+      <input id="s" placeholder="Lettre S">
+
+      <button onclick="validateGPS()">Valider</button>
+      <div id="error" class="error"></div>
+    `);
+  }
+
+  else if(step >= 1 && step <= 5) {
+    const titles = [
+      "Faille dans le temps",
+      "Temps qui s’arrête",
+      "Arrêt en cancer",
+      "Cancer = préventive palpation",
+      "Palpations paradisiaques"
+    ];
+    render(`
+      <h2>${titles[step-1]}</h2>
+      <p>Trouve les coordonnées GPS exactes (copier-coller autorisé).</p>
+      <input id="coord" placeholder="latitude, longitude">
+      <button onclick="validateCoord()">Valider</button>
+      <div id="error" class="error"></div>
+    `);
+  }
+
+  else if(step === 6) {
+    render(`
+      <h2>Bravo mon amour 💖</h2>
+      <p>Le trésor est à toi.</p>
+      <a href="${SPOTIFY_LINK}" target="_blank" class="playlist">
+        <img src="https://i.imgur.com/Z7AzH2c.png">
+      </a>
+    `);
+    startFireworks();
+  }
+}
+
+function validateGPS() {
+  const g = document.getElementById("g").value.trim().toLowerCase();
+  const p = document.getElementById("p").value.trim().toLowerCase();
+  const s = document.getElementById("s").value.trim().toLowerCase();
+
+  if(g === ANSWER_G && p === ANSWER_P && s === ANSWER_S) {
+    step = 1;
+    loadStep();
+  } else {
+    document.getElementById("error").innerText = errorMsg();
+  }
+}
+
+function validateCoord() {
+  const value = document.getElementById("coord").value.trim();
+  if(value === answers[step-1]) {
+    step++;
+    loadStep();
+  } else {
+    document.getElementById("error").innerText = errorMsg();
+  }
+}
+
+loadStep();
+
+/* ===== FEU D'ARTIFICE ===== */
+function startFireworks() {
+  const canvas = document.getElementById("fireworks");
+  canvas.classList.remove("hidden");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  let particles = [];
+
+  function boom() {
+    const x = Math.random()*canvas.width;
+    const y = Math.random()*canvas.height/2;
+    for(let i=0;i<60;i++) {
+      particles.push({
+        x,y,
+        vx:(Math.random()-0.5)*6,
+        vy:(Math.random()-0.5)*6,
+        life:80
+      });
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p => {
+      ctx.fillRect(p.x, p.y, 3, 3);
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+    });
+    particles = particles.filter(p => p.life > 0);
+    requestAnimationFrame(animate);
+  }
+
+  setInterval(boom, 700);
+  animate();
+}
+</script>
+
+</body>
+</html>
